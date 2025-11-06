@@ -1,94 +1,96 @@
 # GitLab ccTray Adapter
 
-这是一个将GitLab项目的pipeline状态转换为ccTray格式的API适配器，可以用于ccMenu等CI/CD监控工具。
+A lightweight API adapter that converts GitLab pipeline statuses into the ccTray XML format, compatible with monitoring tools like ccMenu.
 
-## 功能特性
+## Features
 
-- 通过GitLab access token获取用户有权限的所有项目
-- 获取每个项目的最新pipeline状态
-- 将pipeline状态转换为标准的ccTray XML格式
-- 支持ccMenu等ccTray兼容的监控工具
+- Fetches all projects you have membership in via a GitLab personal access token
+- Retrieves the latest pipeline for each project
+- Maps GitLab statuses to ccTray `activity` and `lastBuildStatus`
+- Exposes a ccTray XML endpoint for ccTray-compatible tools (e.g., ccMenu)
+- Simple Express server with CORS enabled
 
-## 安装和运行
+## Installation & Run
 
-1. 安装依赖：
+1. Install dependencies:
 ```bash
 npm install
 ```
 
-2. 启动服务：
+2. Start the server:
 ```bash
 npm start
 ```
 
-或者使用开发模式（自动重启）：
+Or use dev mode (auto-restart):
 ```bash
 npm run dev
 ```
 
-服务默认运行在端口4399上。
+The service runs on port `4399` by default.
 
-## API使用
+## API Usage
 
-### ccTray XML端点
+### ccTray XML Endpoint
 
 ```
 GET /cc.xml?gitlab_url=YOUR_GITLAB_URL&access_token=YOUR_ACCESS_TOKEN
 ```
 
-参数说明：
-- `gitlab_url`: GitLab实例的URL（例如：https://gitlab.com 或 https://your-gitlab.example.com）
-- `access_token`: GitLab个人访问令牌
+Query parameters:
+- `gitlab_url`: Your GitLab instance URL (e.g., `https://gitlab.com` or `https://your-gitlab.example.com`). Do not include a trailing slash.
+- `access_token`: GitLab personal access token.
 
-### 健康检查端点
+### Health Check Endpoint
 
 ```
 GET /health
 ```
 
-返回服务状态信息。
+Returns service status info.
 
-## GitLab Access Token
+## GitLab Personal Access Token
 
-1. 登录到你的GitLab实例
-2. 进入 Settings > Access Tokens
-3. 创建一个新的个人访问令牌，至少需要以下权限：
+1. Log in to your GitLab instance
+2. Go to Settings > Access Tokens
+3. Create a new token with at least these scopes:
    - `read_api`
    - `read_repository`
 
-## ccMenu配置
+## ccMenu Setup
 
-在ccMenu中添加新的项目监控：
+Add a new project in ccMenu:
 
-1. 打开ccMenu
-2. 点击 "+" 添加新项目
-3. 输入URL：`http://localhost:4399cc.xml?gitlab_url=YOUR_GITLAB_URL&access_token=YOUR_ACCESS_TOKEN`
-4. 设置刷新间隔（建议5-10分钟）
+1. Open ccMenu
+2. Click "+" to add a new project
+3. Use the URL: `http://localhost:4399/cc.xml?gitlab_url=YOUR_GITLAB_URL&access_token=YOUR_ACCESS_TOKEN`
+4. Set a refresh interval (recommended 5–10 minutes)
 
-## 支持的Pipeline状态映射
+## Pipeline Status Mapping
 
-| GitLab状态 | ccTray Activity | ccTray BuildStatus |
-|-----------|----------------|-------------------|
-| running   | Building       | Unknown           |
-| pending   | Building       | Unknown           |
-| success   | Sleeping       | Success           |
-| failed    | Sleeping       | Failure           |
-| canceled  | Sleeping       | Failure           |
-| skipped   | Sleeping       | Success           |
+| GitLab Status | ccTray Activity | ccTray lastBuildStatus |
+|---------------|-----------------|------------------------|
+| running       | Building        | Unknown                |
+| pending       | Building        | Unknown                |
+| success       | Sleeping        | Success                |
+| failed        | Sleeping        | Failure                |
+| canceled      | Sleeping        | Failure                |
+| skipped       | Sleeping        | Success                |
 
-## 环境变量
+## Environment Variables
 
-- `PORT`: 服务端口（默认：4399）
+- `PORT`: Server port (default: `4399`)
 
-## 注意事项
+## Notes
 
-- 确保GitLab access token有足够的权限访问项目
-- 大量项目可能会导致API响应时间较长
-- 建议设置合理的ccMenu刷新间隔，避免频繁请求
+- Ensure the access token has sufficient permissions to read projects
+- A large number of projects can increase response time
+- Set a reasonable ccMenu refresh interval to avoid frequent requests
+- The adapter paginates projects (100 per page) and fetches the most recently updated pipeline
 
-## 故障排除
+## Troubleshooting
 
-1. 检查GitLab URL是否正确（不要包含尾部斜杠）
-2. 确认access token有效且有足够权限
-3. 查看控制台日志获取详细错误信息
-4. 使用 `/health` 端点检查服务状态
+1. Verify the GitLab URL is correct and does not include a trailing slash
+2. Confirm the access token is valid and has the required scopes
+3. Check server logs for detailed error information
+4. Use the `/health` endpoint to check service status
